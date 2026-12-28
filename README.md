@@ -2,6 +2,9 @@
 
 A responsive, source-backed financial story for the fictional Tarangini Packaging Private Limited. The application presents reported accounts, corporate filings and the evidence behind data-quality findings.
 
+**Production** — [Open the FileSure company story](https://filesure-company-story-eta.vercel.app/).
+See [DEPLOYMENT-REPORT.md](./DEPLOYMENT-REPORT.md) for the production smoke-test results.
+
 ## Local development
 
 Use Node.js 24 and npm. Python 3 is needed for the independent audit.
@@ -87,7 +90,8 @@ The latest storytelling and navigation changes are documented in [REFINEMENT-REP
 
 The independent-review corrections and final verification results are documented in [FINAL-VERIFICATION.md](./FINAL-VERIFICATION.md).
 
-No public deployment, remote repository or assessment submission has been created.
+The source is published in the [GitHub repository](https://github.com/Mak1565/filesure-company-story).
+The production site has been verified as described in the deployment report.
 
 ## Static deployment
 
