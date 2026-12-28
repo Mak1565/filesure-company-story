@@ -4,7 +4,7 @@ import { financialOverview, latestSnapshot } from '../../lib/financials'
 import { formatAmount, formatPercent } from '../../lib/format'
 import { displayYear } from './format'
 
-export function Overview({ data }: { data: Dataset }) {
+export function Overview({ data, children }: { data: Dataset; children?: React.ReactNode }) {
   const snapshot = latestSnapshot(data.periods)
   const first = data.periods[0]
   const last = data.periods[data.periods.length - 1]
@@ -32,6 +32,7 @@ export function Overview({ data }: { data: Dataset }) {
         {first && last && <span><CalendarRange size={16} /> FY {displayYear(first.year)} to {displayYear(last.year)}</span>}
         <span><Layers3 size={16} /> {available} of {data.periods.length} financial years available</span>
       </div>
+      {children}
       <div className="quality-brief" aria-label="Data quality summary">
         <span className="quality-brief-title"><ShieldCheck size={17} /> Data quality</span>
         <span className="quality-brief-count">{resolved} resolved · {unresolved} unresolved {unresolved === 1 ? 'concern' : 'concerns'}</span>

@@ -1,8 +1,7 @@
 import { StrictMode, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight } from 'lucide-react'
-import { ingestJson } from './data/ingest'
-import type { Dataset } from './data/types'
+import { baselinePath, startSync, type LoadState } from './data/sync'
 import { financialStory } from './lib/financials'
 import { BrandMark, Header } from './features/company-story/Header'
 import { Overview } from './features/company-story/Overview'
@@ -11,16 +10,34 @@ import { Journey } from './features/company-story/Journey'
 import { Quality } from './features/company-story/Quality'
 import './style.css'
 
-type LoadState = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: Dataset }
+type Ready = Extract<LoadState, { state: 'ready' }>
 
-function CompanyProfile({ data }: { data: Dataset }) {
+function CompanyProfile({ snapshot, sync }: Ready) {
+  const { data, meta, source } = snapshot
   const story = useMemo(() => financialStory(data.periods), [data.periods])
+  // Keep the evidence link pinned to the displayed bytes, even after a later publication.
+  const [sourceUrl, setSourceUrl] = useState<string>()
+  useEffect(() => {
+    if (!meta) return
+    const url = URL.createObjectURL(new Blob([source], { type: 'application/json' }))
+    setSourceUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [meta, source])
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
       <Header />
       <main id="main-content" className="page-width main-content">
-        <Overview data={data} />
+        <Overview data={data}>
+          <p className={'sync-status' + (sync === 'offline' ? ' offline' : '')} role="status">
+            {meta ? <>Revision {meta.revision} · Published <time dateTime={meta.publishedAt}>
+              {new Date(meta.publishedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC
+            </time></> : 'Original assessment dataset · Static fallback'}
+            {' · '}{sync === 'checking' ? 'Checking for updates…' : sync === 'current' ? 'Up to date'
+              : meta ? 'Sync unavailable. Showing the last verified revision. Retrying automatically.'
+                : 'Published data unavailable. Retrying automatically.'}
+          </p>
+        </Overview>
         <Performance data={data} story={story} />
         <Journey data={data} story={story} />
         <Quality data={data} />
@@ -28,7 +45,7 @@ function CompanyProfile({ data }: { data: Dataset }) {
       <footer className="site-footer">
         <div className="page-width footer-inner">
           <span className="footer-brand"><BrandMark /> FileSure <span>Company intelligence</span></span>
-          <a href={import.meta.env.BASE_URL + 'data/filings.json'} target="_blank" rel="noreferrer">View source JSON <ArrowUpRight size={15} /></a>
+          <a href={meta ? sourceUrl : baselinePath} target="_blank" rel="noreferrer">View source JSON <ArrowUpRight size={15} /></a>
         </div>
       </footer>
     </>
@@ -37,30 +54,14 @@ function CompanyProfile({ data }: { data: Dataset }) {
 
 function App() {
   const [load, setLoad] = useState<LoadState>({ state: 'loading' })
-  useEffect(() => {
-    const controller = new AbortController()
-    async function loadSource() {
-      try {
-        const response = await fetch(import.meta.env.BASE_URL + 'data/filings.json', { signal: controller.signal })
-        if (!response.ok) throw new Error('The source file could not be loaded.')
-        const result = ingestJson(await response.text())
-        if (!controller.signal.aborted) {
-          setLoad(result.ok ? { state: 'ready', data: result.data } : { state: 'error', message: result.reason })
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) setLoad({ state: 'error', message: error instanceof Error ? error.message : 'Unable to load source data.' })
-      }
-    }
-    void loadSource()
-    return () => controller.abort()
-  }, [])
+  useEffect(() => startSync(setLoad), [])
 
-  if (load.state === 'ready') return <CompanyProfile data={load.data} />
+  if (load.state === 'ready') return <CompanyProfile {...load} />
   return (
     <main className="page-width state-screen">
       <div className="brand"><BrandMark /> FileSure</div>
       {load.state === 'loading' ? <p role="status">Loading source filings…</p>
-        : <><h1>Source unavailable</h1><p role="alert">{load.message}</p>
+        : <><h1>Source unavailable</h1><p role="alert">The source file could not be loaded.</p>
           <button className="retry-button" onClick={() => window.location.reload()}>Try again</button></>}
     </main>
   )

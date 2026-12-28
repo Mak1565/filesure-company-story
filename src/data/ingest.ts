@@ -1,6 +1,6 @@
-import { datasetSchema, filingSchema, financialYearLabel, financialYearStart, normalizeDate, toInr } from './schema'
-import type { Dataset, Evidence, IngestionResult, Issue, Period, SourceRow } from './types'
-import { hasLossyJsonNumber } from './jsonNumbers'
+import { datasetSchema, filingSchema, financialYearLabel, financialYearStart, normalizeDate, toInr } from './schema.js'
+import type { Dataset, Evidence, IngestionResult, Issue, Period, SourceRow } from './types.js'
+import { hasLossyJsonNumber } from './jsonNumbers.js'
 
 const MAX_JSON_LENGTH = 5_000_000
 

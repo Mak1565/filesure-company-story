@@ -2,8 +2,13 @@
 
 A responsive, source-backed financial story for the fictional Tarangini Packaging Private Limited. The application presents reported accounts, corporate filings and the evidence behind data-quality findings.
 
-**Production** — [Open the FileSure company story](https://filesure-company-story-eta.vercel.app/).
-See [DEPLOYMENT-REPORT.md](./DEPLOYMENT-REPORT.md) for the production smoke-test results.
+**Verified assessment** — [Open the original production site](https://filesure-company-story-eta.vercel.app/).
+The [deployment report](./DEPLOYMENT-REPORT.md) covers the static assessment on `main`.
+
+**Backend feature branch** — This branch adds versioned Supabase PostgreSQL
+snapshots and a read-only Vercel Function. See the [implementation and setup
+report](./BACKEND-REPORT.md) for provisioning, safe publication, local testing
+and limitations. The backend has only been tested locally.
 
 ## Local development
 
@@ -15,6 +20,10 @@ npm run dev
 ```
 
 Open the local URL printed by Vite. The default is `http://localhost:5173`.
+Without database configuration, the page identifies the original assessment
+data as a static fallback. To read published snapshots, supply
+`FILESURE_READER_URL` to the server process before starting Vite. The browser
+requires no login or database credentials.
 
 ## Verification
 
@@ -28,6 +37,9 @@ npm run test:e2e
 ```
 
 On Windows, `py -3` can replace `python` when the launcher is configured. The audit uses assertions and should run without `-O`. Browser tests build and serve the production bundle on port 4173.
+Keep that port free. Browser tests isolate the local server from any configured
+database. The optional `npm run test:postgres` integration check requires a
+disposable local PostgreSQL cluster as described in the backend report.
 
 With the development server running, capture responsive screenshots and check console errors, chart rendering and page overflow with the following command.
 
@@ -56,14 +68,20 @@ verify_data.py                   Original independent audit
 scripts/verify_data.py           Independent audit copy
 scripts/visual-check.mjs         Responsive browser inspection
 src/data/                        Validation, normalization and findings
+src/data/sync.ts                 Conditional polling and fallback
+api/filings.ts                   Public GET /api/filings
+server/                          Database access and publication
+scripts/publish.ts               Authorized snapshot publisher
+supabase/migrations/             Private schema and role permissions
 src/lib/                         Financial calculations and formatting
 src/features/company-story/      Overview, charts, journey and evidence
 src/main.tsx                     Source loading and application shell
 src/style.css                    Responsive visual system
 tests/unit/                      Source regressions and synthetic cases
 tests/e2e/                       Browser and accessibility checks
+tests/integration/               Local PostgreSQL security and revision checks
 ai-chats/                        Placeholder for genuine conversation exports
-vercel.json                      Static hosting build settings
+vercel.json                      Vite build settings
 ```
 
 ## Architecture
@@ -93,16 +111,14 @@ The independent-review corrections and final verification results are documented
 The source is published in the [GitHub repository](https://github.com/Mak1565/filesure-company-story).
 The production site has been verified as described in the deployment report.
 
-## Static deployment
+## Runtime configuration
 
-The application builds to `dist/` with `npm run build`. It loads the bundled
-filing snapshot from `public/data/filings.json` and requires no backend,
-environment variables or credentials. To preview the production output locally,
-run `npm run build` followed by `npm run preview`.
+The application builds to `dist/` with `npm run build`. Run `npm run preview`
+to serve that bundle with the local API adapter. Only the server reads the
+database. A static-only host can display the bundled baseline, while dynamic
+updates require the function in `api/filings.ts` and the migrated database.
 
-For a separately authorized Vercel deployment, import the Git repository with
-the project root set to the repository root. The included `vercel.json`
-selects Vite, `npm ci`, `npm run build` and `dist`. Node.js 24 is specified in
-`package.json`. The deployed dataset is publicly accessible with the site.
-Review the material before publishing. Add only genuine, appropriately reviewed
-conversation exports to `ai-chats/` when available.
+For a future isolated preview, the repository root includes both the Vite
+project and the Vercel Function. Configure only the reader connection in the
+preview environment. Keep the publisher credential in the trusted operator
+environment. All published fields, including original evidence, are public.

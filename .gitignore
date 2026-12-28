@@ -7,6 +7,9 @@ test-results/
 *.local
 .env*
 .vercel/
+supabase/.temp/
+supabase/.branches/
+private-filings/
 .npmrc
 .netrc
 .pypirc

@@ -47,6 +47,8 @@ svg { flex-shrink: 0; }
 
 .main-content { padding-bottom: 72px; }
 .overview { padding-top: 39px; }
+.sync-status { margin-top: 12px; color: var(--teal-dark); font-size: 14px; font-weight: 600; text-wrap: pretty; }
+.sync-status.offline { color: var(--warning); }
 .eyebrow-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--teal-dark); font-size: 11px; font-weight: 800; letter-spacing: 1.45px; line-height: 1.5; text-transform: uppercase; }
 .eyebrow-line { width: 25px; height: 3px; border-radius: 4px; background: var(--teal); }

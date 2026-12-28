@@ -1,4 +1,4 @@
-import type { Filing } from './schema'
+import type { Filing } from './schema.js'
 
 export type IssueCode = 'DQ-01' | 'DQ-02' | 'DQ-03' | 'DQ-04' | 'DQ-05' |
   'DQ-06' | 'DQ-07' | 'DQ-08' | 'DQ-09' | 'invalid-record' | 'id-conflict' | 'ambiguous-accounts'
