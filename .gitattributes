@@ -1,0 +1,7 @@
+# Preserve the supplied source and audit bytes across platforms.
+/filings.json -text
+/public/data/filings.json -text
+/verify_data.py -text
+/scripts/verify_data.py -text
+/PROJECT_SPEC.md -text
+/DATA-QUALITY.md -text
