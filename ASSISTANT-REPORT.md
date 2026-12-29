@@ -1,6 +1,7 @@
 # Financial assistant implementation report
 
-**Local checks passed on `feature/versioned-filings`. Live tool calling is pending.**
+**Local checks and live Gemini tool calling passed on `feature/versioned-filings`.**
+See the [hosted results and release decision](./ASSISTANT-HOSTED-VERIFICATION.md).
 The server blocks production use. The public assessment on `main` is unchanged.
 The assistant extends the optional backend only. The financial definitions in
 [PROJECT_SPEC.md](./PROJECT_SPEC.md) and [DATA-QUALITY.md](./DATA-QUALITY.md) still apply.
@@ -181,8 +182,8 @@ Stop if any service requires payment, billing activation, credits or an upgrade.
 6. To stop access, disable the flag and redeploy the preview. Revoke
    the key and retire older enabled previews if access must stop immediately.
 
-**Remaining limits.** Live model access, schema acceptance, routing quality,
-hosted quota permissions and Vercel client headers remain unverified.
+**Remaining limits.** The live sample covers selected questions. Routing quality
+across the full range of user phrasing remains unmeasured.
 A model can choose an incomplete or irrelevant verified statement. Bounded
 evidence sets can decline broad questions. The assistant does not infer causes,
 forecast results, reconcile loans or supply financial advice.
