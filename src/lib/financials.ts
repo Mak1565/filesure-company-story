@@ -1,6 +1,6 @@
-import { financialYearStart, inrToLakh, toPaise } from '../data/schema'
-import type { Period } from '../data/types'
-import { formatLakh, formatPercent } from './format'
+import { financialYearStart, inrToLakh, toPaise } from '../data/schema.js'
+import type { Period } from '../data/types.js'
+import { formatLakh, formatPercent } from './format.js'
 
 export type Metric = { value: number; reason: null } | { value: null; reason: string }
 const unavailable = (reason: string): Metric => ({ value: null, reason })

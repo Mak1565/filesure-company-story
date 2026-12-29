@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 
 const sections = [
   ['overview', 'Overview'], ['performance', 'Financials'], ['journey', 'Journey'], ['quality', 'Data quality'],
@@ -15,7 +16,7 @@ export function BrandMark() {
   )
 }
 
-export function Header() {
+export function Header({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<string>('overview')
   useEffect(() => {
     let frame = 0
@@ -63,6 +64,7 @@ export function Header() {
               aria-current={active === id ? 'location' : undefined}>{label}</a>
           ))}
         </nav>
+        {children}
       </div>
     </header>
   )

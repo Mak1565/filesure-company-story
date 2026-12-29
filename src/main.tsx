@@ -7,6 +7,7 @@ import { BrandMark, Header } from './features/company-story/Header'
 import { Overview } from './features/company-story/Overview'
 import { Performance } from './features/company-story/Performance'
 import { Journey } from './features/company-story/Journey'
+import { Assistant } from './features/company-story/Assistant'
 import { Quality } from './features/company-story/Quality'
 import './style.css'
 
@@ -26,7 +27,7 @@ function CompanyProfile({ snapshot, sync }: Ready) {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header />
+      <Header><Assistant meta={meta} offline={sync === 'offline'} /></Header>
       <main id="main-content" className="page-width main-content">
         <Overview data={data}>
           <p className={'sync-status' + (sync === 'offline' ? ' offline' : '')} role="status">

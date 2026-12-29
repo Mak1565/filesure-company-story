@@ -11,6 +11,11 @@ report](./BACKEND-REPORT.md) for provisioning, safe publication, local testing
 and limitations. The [hosted verification report](./HOSTED-VERIFICATION.md)
 covers the isolated Supabase database and protected Vercel preview.
 
+**Optional financial assistant** — The local branch adds an **Ask filings**
+panel. AI calls are disabled by default. The [assistant report](./ASSISTANT-REPORT.md)
+describes the six tools, citation checks, shared quota, local verification
+and separate approvals required for a live preview.
+
 ## Local development
 
 Use Node.js 24 and npm. Python 3 is needed for the independent audit.
@@ -41,6 +46,8 @@ On Windows, `py -3` can replace `python` when the launcher is configured. The au
 Keep that port free. Browser tests isolate the local server from any configured
 database. The optional `npm run test:postgres` integration check requires a
 disposable local PostgreSQL cluster as described in the backend report.
+It also exercises the optional quota and assistant endpoint with a mocked
+model provider. No OpenAI account is required for automated tests.
 
 With the development server running, capture responsive screenshots and check console errors, chart rendering and page overflow with the following command.
 

@@ -1,7 +1,7 @@
 import { Pool } from 'pg'
 import { supabaseCA } from './supabase-ca.js'
 
-export function databasePool(connection: string | undefined, role: 'filesure_reader' | 'filesure_publisher') {
+export function databasePool(connection: string | undefined, role: 'filesure_reader' | 'filesure_publisher' | 'filesure_meter') {
   if (!connection) throw new Error('Missing database configuration.')
   const url = new URL(connection)
   // Parse explicitly. URL query options must never override TLS or the login.

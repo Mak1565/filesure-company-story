@@ -1,31 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Building2, ChevronDown, FileText, Landmark, UsersRound } from 'lucide-react'
 import type { Dataset, Evidence as EvidenceRecord } from '../../data/types'
-import { inrToLakh } from '../../data/schema'
+import { eventDescription } from '../../lib/events'
 import { financialStory } from '../../lib/financials'
 import { formatLakh, formatPercent } from '../../lib/format'
 import { displayDate, displayYear } from './format'
 import { Evidence } from './Evidence'
 
 type Story = ReturnType<typeof financialStory>
-
-function eventDescription(record: EvidenceRecord): string {
-  const f = record.filing
-  switch (f.form) {
-    case 'Incorporation':
-      return 'Incorporation recorded. Directors listed · ' + f.directors.join(', ') + '. Capital · ' + formatLakh(inrToLakh(f.capital_inr)) + '.'
-    case 'Annual return':
-      return f.shareholders + ' shareholders reported for FY ' + displayYear(f.financial_year) + '.'
-    case 'Share allotment':
-      return f.shares.toLocaleString('en-IN') + ' shares allotted, with ' + formatLakh(inrToLakh(f.raised_inr)) + ' raised.'
-    case 'Loan registered':
-    case 'Loan repaid':
-      return formatLakh(inrToLakh(f.amount_inr)) + ' recorded with ' + f.lender + '.'
-    case 'Director left': return f.name + ' was recorded as leaving.'
-    case 'Director joined': return f.name + ' was recorded as joining.'
-    case 'Accounts': return 'Accounts filing.'
-  }
-}
 
 function EventIcon({ record }: { record: EvidenceRecord }) {
   const form = record.filing.form
