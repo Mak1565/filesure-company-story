@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowUp, ChevronRight, FileSearch, MessageCircleQuestion, X } from 'lucide-react'
-import { answerSchema, maxQuestion, type Fact } from '../../data/assistant'
+import { accessSchema, answerSchema, maxQuestion, replies, type Access, type Fact } from '../../data/assistant'
 import { entityTag, type Revision } from '../../data/publication'
 import './assistant.css'
 
@@ -9,11 +9,43 @@ const prompts = ['How has performance changed over time?', 'Why are some chart v
   'What changed in the revised accounts?', 'What do the loan filings tell us?']
 const errors: Record<number, string> = {
   409: 'The publication changed. Wait for the page to sync before asking again.',
-  422: 'I can’t verify that from these filings. Try a financial year, filing ID or data quality question.',
   429: 'The usage limit for this site or Gemini’s free tier has been reached. Please try again later.',
 }
 const unavailable = 'The assistant is temporarily unavailable. Please try again later.'
 type Exchange = { question: string; facts: Fact[] }
+
+const restricted = 'The assistant is unavailable for this location or use. You can still explore the financial dashboard and source filings.'
+
+function Eligibility({ country, proceed }: { country: string; proceed: (access: Access) => void }) {
+  const [denied, setDenied] = useState(false)
+  if (denied) return <p className="assistant-intro" role="status">{restricted}</p>
+  const region = new Intl.DisplayNames(['en'], {type:'region'}).of(country)
+  return <form className="assistant-intro assistant-access" onSubmit={event => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const access = accessSchema.safeParse({ country, age:form.get('age'), purpose:form.get('purpose'), privacy:form.has('privacy') })
+    if (access.success) proceed(access.data)
+    else setDenied(true)
+  }}>
+    <h3>Professional access</h3>
+    <p>This demonstration uses fictional filings. It’s for adults evaluating the assessment or reviewing company finances professionally.</p>
+    <label>Age group<select name="age" required defaultValue="">
+      <option disabled value="">Choose a group</option><option value="minor">Under 18</option><option value="adult">18 or older</option>
+    </select></label>
+    <label>Purpose<select name="purpose" required defaultValue="">
+      <option disabled value="">Choose a purpose</option><option value="assessment">Professional assessment</option>
+      <option value="business">Business analysis</option><option value="personal">Personal use</option>
+    </select></label>
+    <details><summary>How your information is used</summary>
+      <p>Vercel processes your IP to check location and limit requests. Supabase stores a short-lived keyed identifier and usage counts.
+        The server checks your selections and question without saving a transcript. Closing the panel clears this chat.</p>
+      <p>Gemini receives selected financial topics, public references and filing summaries. Google may review inputs and outputs and use them to improve its services. We don’t use this information for advertising.
+        {' '}<a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Google’s terms</a></p>
+    </details>
+    <label><input type="checkbox" name="privacy" required /> I’m in {region} and understand the data use above. I’ll leave out private, personal and sensitive information.</label>
+    <button className="retry-button" type="submit">Continue to questions</button>
+  </form>
+}
 
 function Answer({ fact }: { fact: Fact }) {
   return <div className="assistant-fact">
@@ -29,6 +61,9 @@ function Answer({ fact }: { fact: Fact }) {
 
 function Conversation({ meta }: { meta: Revision }) {
   const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [country, setCountry] = useState('')
+  const [access, setAccess] = useState<Access>()
+  const [blocked, setBlocked] = useState(false)
   const [history, setHistory] = useState<Exchange[]>([])
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState('')
@@ -41,9 +76,11 @@ function Conversation({ meta }: { meta: Revision }) {
     const controller = new AbortController()
     fetch('/api/assistant', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]) })
       .then(async response => {
+        if (response.status === 403) { setBlocked(true); return }
         if (!response.ok) throw new Error()
         const config: unknown = await response.json()
         if (typeof config !== 'object' || !config || !('enabled' in config) || typeof config.enabled !== 'boolean') throw new Error()
+        if ('country' in config && typeof config.country === 'string' && /^[A-Z]{2}$/.test(config.country)) setCountry(config.country)
         setEnabled(config.enabled)
       }).catch(() => { if (!controller.signal.aborted) setError(unavailable) })
     return () => { controller.abort(); active.current?.abort() }
@@ -61,37 +98,53 @@ function Conversation({ meta }: { meta: Revision }) {
     setPending(question)
     setError('')
     setDraft('')
+    function failure(message: string) {
+      setHistory(previous => [...previous, { question, facts: [] }])
+      setError(message)
+      setDraft(question)
+    }
     try {
       const response = await fetch('/api/assistant', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, snapshot: meta }),
+        body: JSON.stringify({ question, snapshot: meta, access }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]),
       })
+      if (response.status === 422) {
+        const code = (await response.json()).reply
+        const text = code === 'hello' ? replies.hello : code === 'unrelated' ? replies.unrelated : replies.missing
+        setHistory(previous => [...previous, { question, facts:[{ text, citations:[] }] }])
+        return
+      }
+      if (response.status === 403) {
+        setHistory(previous => [...previous, {question, facts:[{text:restricted,citations:[]}]}])
+        setStale(true)
+        return
+      }
       if (!response.ok) {
         if (response.status === 409) setStale(true)
-        setError(errors[response.status] ?? unavailable)
-        setDraft(question)
+        failure(errors[response.status] ?? unavailable)
         return
       }
       const answer = answerSchema.parse(await response.json())
       if (entityTag(meta) !== entityTag(answer.snapshot)) {
         setStale(true)
-        setError(errors[409]!)
+        failure(errors[409]!)
         return
       }
       setHistory(previous => [...previous, { question, facts: answer.facts }])
     } catch {
-      setError(unavailable)
-      setDraft(question)
+      failure(unavailable)
     } finally {
       setPending('')
       active.current = null
     }
   }
 
+  if (blocked) return <div className="assistant-intro" role="status">{restricted}</div>
   if (!enabled) return <div className="assistant-intro" role="status">{error || (enabled === false
     ? 'AI answers are turned off for this site. You can still explore the financial table and source evidence.'
     : 'Checking assistant availability…')}</div>
+  if (country && !access) return <Eligibility country={country} proceed={setAccess} />
   return <>
     <div ref={log} className="assistant-log" role="log" aria-label="Questions and answers" tabIndex={0}>
       {!history.length && !pending && <div className="assistant-starters">
@@ -109,14 +162,14 @@ function Conversation({ meta }: { meta: Revision }) {
       {error && <p className="assistant-error" role="alert">{error}</p>}
     </div>
     <form className="assistant-form" onSubmit={e => { e.preventDefault(); void ask(draft) }}>
-      {limit ? <button type="button" className="retry-button" onClick={() => setHistory([])}>Start a new chat</button> :
+      {limit ? <button type="button" className="retry-button" onClick={() => {setHistory([]); setError(''); setDraft('')}}>Start a new chat</button> :
         <div><input aria-label="Question about the filings" placeholder="Ask about the filings…" value={draft}
           autoComplete="off" maxLength={maxQuestion} disabled={!!pending || stale}
           onChange={e => setDraft(e.target.value)} />
           <button type="submit" disabled={!draft.trim() || !!pending || stale} aria-label="Send question">
             <ArrowUp size={20} aria-hidden="true" />
           </button></div>}
-      <p>Google may review free-tier Gemini questions. Leave out personal and confidential information. Check the sources.</p>
+      <p>Google may review financial topics and filing summaries. Leave out personal and confidential information. Check the sources.</p>
     </form>
   </>
 }

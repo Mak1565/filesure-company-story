@@ -28,8 +28,9 @@ async function verifyAssistant(readerUrl: string, meterUrl: string, publishedAt:
       FILESURE_GEMINI_UNBILLED:'true',
     })
     const send = () => assistant.fetch(new Request('https://example.test/api/assistant', {
-      method:'POST', headers:{'Content-Type':'application/json', 'x-vercel-forwarded-for':'192.0.2.1'},
-      body:JSON.stringify({question:'Latest profit?',snapshot:{revision:3,digest:baselineHash,publishedAt}}),
+      method:'POST', headers:{'Content-Type':'application/json', 'x-vercel-forwarded-for':'192.0.2.1','x-vercel-ip-country':'IN'},
+      body:JSON.stringify({question:'Latest profit?',access:{age:'adult',purpose:'assessment',country:'IN',privacy:true},
+        snapshot:{revision:3,digest:baselineHash,publishedAt}}),
     }))
     const result = await send()
     assert.equal(result.status, 200)

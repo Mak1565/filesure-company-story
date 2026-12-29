@@ -225,3 +225,50 @@ describe('assistant HTTP boundary', () => {
     expect(svc.provider).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('professional assistant access and privacy', () => {
+  const access={country:'IN',age:'adult',purpose:'assessment',privacy:true}
+  function hosted(country:string, declaration:unknown) {
+    const req=request({snapshot,question,access:declaration})
+    if(country) req.headers.set('x-vercel-ip-country',country)
+    return req
+  }
+  it('denies unsupported or missing geography on both routes before quota or inference', async()=>{
+    const svc={...services(),hosted:true}
+    for(const country of ['','FR','GB','CH','IS','NO','LI','XX','IN, GB','CN']) {
+      const post=hosted(country,{...access,country})
+      const get=new Request(endpoint,{headers:post.headers})
+      for (const req of [get,post]) expect((await serveAssistant(req,svc)).status).toBe(403)
+    }
+    expect(svc.reserve).not.toHaveBeenCalled()
+    expect(svc.provider).not.toHaveBeenCalled()
+  })
+  it('requires valid server-side declarations matching the platform location',async()=>{
+    const svc={...services(call('metrics',{year:'latest'}),explain), hosted:true}
+    for (const invalid of [undefined,null,{}, {age:'minor'},{country:'US'},{purpose:'personal'},{privacy:false},{extra:1}]){
+      const declaration=invalid && Object.keys(invalid).length?{...access,...invalid}:invalid
+      expect((await serveAssistant(hosted('IN',declaration),svc)).status).toBe(403)
+    }
+    expect(svc.reserve).not.toHaveBeenCalled()
+    expect((await serveAssistant(hosted('IN',access),svc)).status).toBe(200)
+    expect(svc.provider).toHaveBeenCalledTimes(2)
+  })
+  it.each([['Hello!','hello'],['What can you do?','hello'],['Who are you?','hello'],
+    ['Tell me a joke','unrelated'],['Will it rain tomorrow? What is the weather?','unrelated'],
+    ['How many employees does the company have?','missing'],['What is their cash flow?','missing'],
+    ['Why did profits fall?','missing'],['Show FY 2097-98 revenue','missing']])('handles %s without calling Gemini',async (q,reply)=>{
+      const svc=services()
+      const result=await serveAssistant(request({snapshot,question:q}),svc)
+      expect(await result.json()).toMatchObject({reply})
+      expect(svc.provider).not.toHaveBeenCalled()
+      expect(svc.reserve).toHaveBeenCalledOnce()
+    })
+  it('passes only approved labels and validated public references to Gemini',async()=>{
+    const svc=services(call('metrics',{year:'2024-25'}),explain)
+    const result=await serveAssistant(request({snapshot,question:'Ada Example ada@example.org 9876543210 wants FY 2024-25 revenue'}),svc)
+    expect(result.status).toBe(200)
+    const sent=JSON.stringify(svc.provider.mock.calls)
+    expect(sent).not.toMatch(/Ada|example.org|9876543210/)
+    expect(sent).toContain('2024-25')
+  })
+})

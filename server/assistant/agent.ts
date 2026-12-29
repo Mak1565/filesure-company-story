@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { financialQuery } from './conversation.js'
 import type { Dataset } from '../../src/data/types.js'
 import { runTool, tools, Unsupported, type Finding } from './tools.js'
 
@@ -48,7 +49,7 @@ export async function answer(question: string, data: Dataset, provider: Provider
   if (unsafe.test(question) || unsupported.test(question)) {
     throw new Unsupported()
   }
-  const messages: Message[] = [{ role: 'developer', content: instructions }, { role: 'user', content: question }]
+  const messages: Message[] = [{ role: 'developer', content: instructions }, { role: 'user', content: financialQuery(question, data) }]
   const results: Finding[] = []
   for (let step = 0; step < 3; step++) {
     signal.throwIfAborted()

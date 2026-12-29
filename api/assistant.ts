@@ -11,10 +11,12 @@ function configure(): Services | null {
   const meterUrl = env.FILESURE_METER_URL
   if (env.FILESURE_AI_ENABLED !== 'true' || env.FILESURE_GEMINI_UNBILLED !== 'true' || !env.GEMINI_API_KEY?.trim() ||
     !meterUrl || !env.FILESURE_READER_URL || !Number.isInteger(limit) || limit < 1 || limit > 20 ||
-    env.VERCEL_ENV === 'production' || (env.VERCEL === '1' && env.VERCEL_ENV !== 'preview')) return null
+    (env.VERCEL_ENV === 'production' && env.VERCEL !== '1') ||
+    (env.VERCEL === '1' && !['preview','production'].includes(env.VERCEL_ENV ?? ''))) return null
   const meter = databasePool(meterUrl, 'filesure_meter')
   const reader = databasePool(env.FILESURE_READER_URL, 'filesure_reader')
   return {
+    hosted: env.VERCEL === '1',
     async reserve(request) {
       // Never accept an IP from the JSON body or an arbitrary forwarding header.
       const client = env.VERCEL === '1' ? request.headers.get('x-vercel-forwarded-for') : '127.0.0.1'

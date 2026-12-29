@@ -65,6 +65,8 @@ describe('Gemini native tool calls', () => {
     const send = vi.fn().mockResolvedValueOnce(Response.json(reply(part('unavailable'))))
     vi.stubGlobal('fetch',send)
     expect((await run('What is the weather?')).status).toBe(422)
+    expect(send).not.toHaveBeenCalled()
+    expect((await run('Can you explain the earnings?')).status).toBe(422)
     expect(send).toHaveBeenCalledOnce()
   })
 

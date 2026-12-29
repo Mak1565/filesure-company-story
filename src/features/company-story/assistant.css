@@ -20,6 +20,11 @@
 .assistant-header button:hover, .assistant-starters button:hover { background: var(--soft); }
 .assistant-log, .assistant-intro { padding: 20px; overflow-y: auto; flex: 1; overscroll-behavior: contain; }
 .assistant-log:focus-visible { outline-offset: -4px; }
+.assistant-access label, .assistant-access details { display: block; margin-bottom: 18px; line-height: 1.55; }
+.assistant-access select { display: block; width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #94afa8; border-radius: 10px; background: white; color: var(--ink); font-size: 16px; }
+.assistant-access summary, .assistant-access a { color: var(--teal-dark); font-weight: 700; cursor: pointer; }
+.assistant-access input { accent-color: var(--teal-dark); }
+.assistant-question { overflow-wrap: anywhere; }
 .assistant h3 { font-size: 18px; font-weight: 780; letter-spacing: -.5px; }
 .assistant-starters p, .assistant-intro p { margin: 6px 0 20px; color: var(--muted); }
 .assistant-starters button { width: 100%; text-align: left; display: flex; align-items: center; gap: 12px;

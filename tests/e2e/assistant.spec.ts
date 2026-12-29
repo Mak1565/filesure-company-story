@@ -24,13 +24,14 @@ async function published(page: Page) {
   }
 }
 
-async function mockAgent(page: Page) {
+async function mockAgent(page: Page, hosted=false) {
   await page.route(endpoint, async route => {
     const request = route.request()
     let turn = 0
     const response = await serveAssistant(new Request(request.url(), {
-      method:request.method(), headers:{ 'Content-Type':'application/json' }, body:request.postData(),
+      method:request.method(), headers:{ 'Content-Type':'application/json','x-vercel-ip-country':'IN' }, body:request.postData(),
     }), {
+      hosted,
       read:async () => ({ ...meta, source }),
       reserve:async () => true,
       provider:async () => {
@@ -137,7 +138,11 @@ test('pending, unsupported, rate limit, provider outage and mismatched snapshot 
   await expect(box).toBeDisabled()
   await expect(panel(page)).toContainText('Checking the filings')
   release()
-  for(const message of ['can’t verify','usage limit','temporarily unavailable','publication changed']) {
+  await expect(panel(page).getByRole('log')).toContainText('do not provide enough information')
+  await expect(panel(page).getByRole('alert')).toHaveCount(0)
+  await box.fill('What is the margin?')
+  await box.press('Enter')
+  for(const message of ['usage limit','temporarily unavailable','publication changed']) {
     await expect(panel(page).getByRole('alert')).toContainText(message)
     await expect(panel(page)).not.toContainText(/wrong revision|private error/)
     if(codes.length) await box.press('Enter')
@@ -163,4 +168,44 @@ test('a new revision cancels a pending question and discards late output', async
   release()
   await expect(panel(page).getByRole('textbox')).toBeEnabled()
   await expect(panel(page)).not.toContainText('Old answer')
+})
+
+for(const width of [360,1440]) {
+  test('professional access and conversational messages at '+width+'px',async({page})=>{
+    await page.setViewportSize({width,height:740})
+    await published(page)
+    await mockAgent(page,true)
+    await page.goto('/')
+    await button(page).click()
+    const dialog=panel(page)
+    await expect(dialog).toContainText('Professional access')
+    await expect(dialog.getByRole('textbox')).toHaveCount(0)
+    const axe=await new AxeBuilder({page}).include('.assistant').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
+    expect(axe.violations.map(v=>v.id)).toEqual([])
+    await dialog.getByLabel('Age group').selectOption('adult')
+    await dialog.getByLabel('Purpose').selectOption('assessment')
+    await dialog.getByRole('checkbox').check()
+    await dialog.getByRole('button',{name:'Continue to questions'}).click()
+    const log=dialog.getByRole('log')
+    for(const [q,a] of [['Hi!','Hello!'],['What is the weather?','specializing in company filings'],['How many employees work here?','do not provide enough information'],['Why are some chart values flagged?','8.91 lakh']] as const){
+      await dialog.getByRole('textbox').fill(q)
+      await dialog.getByRole('textbox').press('Enter')
+      await expect(log).toContainText(a)
+      await expect(log).toContainText(q)
+      await expect(dialog.getByRole('alert')).toHaveCount(0)
+    }
+    await expect(log.locator('details')).toHaveCount(1)
+    await expect(log.locator('.assistant-question')).toHaveCount(4)
+    expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+  })
+}
+test('blocked location leaves dashboard and source evidence accessible',async({page})=>{
+  await published(page)
+  await page.route(endpoint,route=>route.fulfill({status:403,json:{error:'region'}}))
+  await page.goto('/')
+  await button(page).click()
+  await expect(panel(page)).toContainText('unavailable for this location')
+  await expect(panel(page).getByRole('textbox')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('link',{name:'View source JSON'})).toBeVisible()
 })
