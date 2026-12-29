@@ -1,8 +1,9 @@
 # Versioned filings backend
 
 The local branch `feature/versioned-filings` starts at `5617d03`, the verified
-static assessment on `main`. This work includes no hosted changes, AI assistant
-or assessment submission. Hosted Supabase and Vercel verification is pending.
+static assessment on `main`. The optional backend runs only in an isolated
+Supabase project and protected Vercel preview. The public production site
+remains static. See [hosted verification](./HOSTED-VERIFICATION.md) for results.
 
 ## What changes for a visitor
 
@@ -70,8 +71,8 @@ without reader configuration returns 204 for the static preview.
 
 ## Separate account setup
 
-These steps are for an isolated development project. They were not performed
-on the hosted assessment. No paid resources are required for local testing.
+These steps are for a new isolated development project. The existing preview
+already has the migration and baseline. Do not rerun setup on it.
 
 1. Choose an authorized development Supabase project. Check the plan before
    provisioning anything. Run the migration once through the SQL editor as
@@ -88,6 +89,14 @@ on the hosted assessment. No paid resources are required for local testing.
    The driver uses unnamed queries. Keep TLS certificate checks enabled.
    See [Supabase connection modes](https://supabase.com/docs/guides/database/connecting-to-postgres)
    and [database roles](https://supabase.com/docs/guides/database/postgres/roles).
+   The [server CA module](./server/supabase-ca.ts) contains only the public
+   Supabase Root 2021 CA. Node uses it for shared pooler hosts and retains
+   certificate and hostname verification. Other remote hosts use Node's normal
+   trust store. For rotation, obtain the new root from
+   [Database Settings](https://supabase.com/docs/guides/platform/ssl-enforcement),
+   independently verify the DER SHA-256 and update the public certificate
+   and fingerprint test together. Recheck both restricted connections.
+   Never disable verification or trust a certificate supplied by the peer.
 4. Inject the following variables into the indicated server processes through
    a secret manager or a masked prompt. Use no `VITE_` prefixes. No client
    environment variables are needed.
@@ -132,10 +141,8 @@ revision. The supplied baseline is always available in `filings.json`.
 Historical snapshots remain in the database. The public API serves only
 the latest one.
 
-For a future preview, scope the reader secret to an isolated preview
-environment. Verify the function, response headers, conditional reads,
-anonymous access, publishing and fallback there before considering a merge.
-Leave the existing production project settings unchanged.
+The Vercel reader secret is scoped to Preview on `feature/versioned-filings`.
+Keep the publisher off Vercel and leave production settings unchanged.
 
 ## Local verification
 
@@ -167,7 +174,8 @@ only in that test session, with host `127.0.0.1` and no URL query parameters.
 The test applies the migration and removes its own schema and login roles.
 Never target a forwarded port or a shared database. The separate three-browser
 check used a temporary local harness and a synthetic later filing. No test
-filings were published externally.
+filings were published externally during those local checks. The separate
+hosted preview test and restoration are recorded in the hosted report.
 
 ## Remaining limitations
 
@@ -177,6 +185,6 @@ filings were published externally.
   bypasses its domain checks. The API rejects invalid snapshots on read.
 - Polling adds a delay and one request per active tab per interval. Sustained
   load, hosted costs and provider limits remain unmeasured.
-- The local server exercised PostgreSQL and the actual handler. Hosted Supabase
-  pooling, Vercel routing and the production environment remain untested for
-  this branch. Browser viewport checks do not cover every physical device.
+- The hosted tests cover the protected preview. They do not establish public
+  access to the dynamic backend or production readiness under sustained load.
+  Browser viewport checks do not cover every physical device.

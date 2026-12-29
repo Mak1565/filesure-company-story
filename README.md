@@ -8,7 +8,8 @@ The [deployment report](./DEPLOYMENT-REPORT.md) covers the static assessment on 
 **Backend feature branch** — This branch adds versioned Supabase PostgreSQL
 snapshots and a read-only Vercel Function. See the [implementation and setup
 report](./BACKEND-REPORT.md) for provisioning, safe publication, local testing
-and limitations. The backend has only been tested locally.
+and limitations. The [hosted verification report](./HOSTED-VERIFICATION.md)
+covers the isolated Supabase database and protected Vercel preview.
 
 ## Local development
 
@@ -118,7 +119,7 @@ to serve that bundle with the local API adapter. Only the server reads the
 database. A static-only host can display the bundled baseline, while dynamic
 updates require the function in `api/filings.ts` and the migrated database.
 
-For a future isolated preview, the repository root includes both the Vite
+For the isolated preview, the repository root includes both the Vite
 project and the Vercel Function. Configure only the reader connection in the
 preview environment. Keep the publisher credential in the trusted operator
 environment. All published fields, including original evidence, are public.
