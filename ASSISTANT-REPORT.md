@@ -1,8 +1,7 @@
 # Financial assistant implementation report
 
-**Local verification passed on `feature/versioned-filings`. Live AI remains disabled.**
-There were no paid API requests, hosted database changes, new services or deployments.
-The public assessment on `main` and the previously verified preview are unchanged.
+**Local checks passed on `feature/versioned-filings`. Live tool calling is pending.**
+The server blocks production use. The public assessment on `main` is unchanged.
 The assistant extends the optional backend only. The financial definitions in
 [PROJECT_SPEC.md](./PROJECT_SPEC.md) and [DATA-QUALITY.md](./DATA-QUALITY.md) still apply.
 
@@ -32,10 +31,13 @@ bytes through `validatePublication`. It rechecks the current publication after
 inference. A mismatch returns 409. The browser checks the identity again and
 discards late results. A database or verification failure withholds the answer.
 
-The [OpenAI adapter](./server/assistant/agent.ts) uses the
-[function calling API](https://developers.openai.com/api/docs/guides/function-calling)
-with the pinned GPT-5.4 mini snapshot `gpt-5.4-mini-2026-03-17`, strict schemas,
-no parallel calls, no automatic retries and `store: false`. The model selects
+The [Gemini adapter](./server/assistant/gemini.ts) uses native
+[function calling](https://ai.google.dev/gemini-api/docs/function-calling)
+on `gemini-3.5-flash-lite`. It requires a single function call per response,
+returns [thought signatures](https://ai.google.dev/gemini-api/docs/thought-signatures)
+and call IDs to Google within that question, and rejects malformed or parallel
+calls. There are no automatic retries, redirects or backup providers.
+The [agent](./server/assistant/agent.ts) lets the model select
 one or two read tools and assembles a concise explanation by choosing and
 ordering up to five complete statements. It may also decline. Only statements
 and citations constructed by the server reach the UI. The model cannot insert
@@ -75,7 +77,7 @@ Provider retention policies still apply.
   Errors omit provider messages, database details and submitted input.
 - An [optional PostgreSQL function](./supabase/optional/assistant-quota.sql)
   serializes reservations across instances. It limits each client to three
-  requests per fixed minute and the entire assistant to a configured 1–50
+  requests per fixed minute and the entire assistant to a configured 1–20
   per UTC day. The meter can execute only the reservation function in its
   schema. It cannot directly read or update counters or access filings.
   The reader and publisher cannot reserve quota. Failed requests after
@@ -85,23 +87,41 @@ Provider retention policies still apply.
   in a new minute clears the prior client map. Local requests share a single
   bucket. A shared IP can exhaust a bucket and distributed clients can exhaust
   the daily allowance. Keep preview protection enabled.
-- At the [published model rates](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
-  of $0.75 per million uncached input tokens and $4.50 per million output
-  tokens, a hypothetical question using 4,000 input and 250 output tokens
-  **across all calls** costs about $0.0041. Ten such questions cost about
-  $0.041. This is an illustration, not a measured charge or dollar ceiling.
-  Usage varies with tool schemas and results. Maximum daily calls are three
-  times the configured daily limit. Hosting costs are separate.
+- Both the API and database enforce the 20-question maximum. A completed
+  answer needs two or three generation requests. At full use this means
+  40–60 requests, up to 60 per UTC day. Google's daily window resets at
+  midnight Pacific time. Provider minute, token and daily quotas may stop
+  service sooner. HTTP 429 displays a usage notice. Other provider failures
+  withhold the answer. The charts and source evidence remain available.
+
+## Free provider assessment
+
+| Provider | Fit for the protected preview |
+| --- | --- |
+| [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) | Selected. Stable model with native function calling and [free standard input and output](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite). Check [project limits](https://ai.google.dev/gemini-api/docs/rate-limits) before enabling. |
+| [Groq GPT-OSS 120B](https://console.groq.com/docs/model/openai/gpt-oss-120b) | Viable reasoning and tool-use alternative. [Free limits](https://console.groq.com/docs/rate-limits) list 10 requests/minute, 100/day, 8,000 tokens/minute and 200,000/day per organization. Review [retention settings](https://console.groq.com/docs/your-data) before use. |
+| [OpenRouter free models](https://openrouter.ai/pricing) | Without buying credits, 20 requests/minute and 50/day fall short of the 60-call worst case. [Tool support](https://openrouter.ai/docs/guides/features/tool-calling) and [data policies](https://openrouter.ai/docs/guides/privacy/data-collection) depend on the route. |
+
+This comparison uses published capabilities. No comparative financial benchmark
+was run. Model quality here affects selecting the right filings and statements.
+All money, percentages, warnings and source attribution stay deterministic.
+
+Under [Google's terms](https://ai.google.dev/gemini-api/terms), restrict this
+unpaid preview to eligible adult professional testers in supported regions
+outside the EEA, UK and Switzerland. Keep access controlled. The app does
+not verify age or location. Google may use unpaid inputs and outputs to
+improve products and human reviewers may read them, even with `store: false`.
+Use only public fictional filings and non-sensitive questions. Do not submit
+personal, confidential or commercially sensitive data.
 
 ## Local verification
 
 | Check | Result |
 | --- | --- |
 | TypeScript, production build and independent Node ESM compilation of both functions | Passed. The separate ESM check exposed an extensionless type import, corrected and retested |
-| Vitest | 141 passed in seven files, including 34 new [assistant tests](./tests/unit/assistant.test.ts) |
+| Vitest | 153 passed in eight files, including [assistant checks](./tests/unit/assistant.test.ts) and 12 [Gemini regressions](./tests/unit/gemini.test.ts) for native calls, signatures, validated evidence, safety blocks, quota errors and no retries |
 | Playwright | 31 passed, including seven new [assistant tests](./tests/e2e/assistant.spec.ts), keyboard focus, stale answers, interruption, mobile and desktop accessibility scans |
-| Extra local browser checks | Chromium at 13 widths from 320 to 1440 px, Firefox and WebKit at 390 and 1440 px. No measured page or header overflow. Inspected desktop and phone renders with test fixtures |
-| Disposable PostgreSQL 17 | [Integration tests](./tests/integration/postgres.ts) passed with separate roles, ten concurrent attempts through two pools, three successful reservations, daily cap, window resets, real API handler with mocked OpenAI, 429 before further inference, existing publication and restoration tests |
+| Disposable PostgreSQL 17 | [Integration tests](./tests/integration/postgres.ts) passed with separate roles, 20 successful reservations out of 25 concurrent attempts across two pools, minute and day resets, real API handler with mocked Gemini, 429 before further inference, publication and restoration tests |
 | Data integrity | Both original files match SHA-256 `ba2e47f2f4185975d3f34483f1397baf8e0a6db06c57d84d1baddd862dadff1c`. Python audit passed for 19 rows, 18 IDs and eight primary accounts |
 | Client bundle | Scan found no provider endpoint, key names, database environment names, connection URI or certificate material |
 
@@ -117,19 +137,23 @@ schemas and roles. Never point it at the hosted database. The model is mocked
 only in tests. Deterministic tests check dispatch and safeguards, not how
 accurately a live model interprets natural language.
 
-## Configuration after explicit account and spending approval
+## Protected preview configuration
 
-Do not activate these settings until the project owner approves live usage
-and the daily allowance. Use the existing protected feature preview only.
-The original migration and seed are already present there.
+Use the existing free Supabase project and protected Vercel Hobby preview only.
+The filings migration and seed are already present. Skip any completed steps.
+Stop if any service requires payment, billing activation, credits or an upgrade.
 
 1. Review and apply only [assistant-quota.sql](./supabase/optional/assistant-quota.sql)
    once in the isolated development database as the owner. Keep the usage
    schema private. Set a unique random password via an interactive
    `psql` session with verified TLS using `\password filesure_meter`.
    Never paste a credential into SQL history, chat, source files or command arguments.
-2. Use a dedicated OpenAI project permitted to call the pinned model. Configure
-   billing alerts, review provider data handling and agree a small initial cap.
+2. Create a dedicated project and [API key](https://ai.google.dev/gemini-api/docs/api-key)
+   in [AI Studio](https://aistudio.google.com/api-keys). Verify Free status, no
+   associated billing account and [active limits](https://aistudio.google.com/rate-limit).
+   Complete [free verification](https://ai.google.dev/gemini-api/docs/verification)
+   if prompted. Restrict the key to the Gemini API. Never link billing to this
+   project. The application cannot determine billing status from the key.
 3. Supply these values only to the server through a secret manager or masked
    environment prompts. In Vercel use **Preview** restricted to
    `feature/versioned-filings`. Never use a `VITE_` prefix. Do not put the
@@ -139,26 +163,26 @@ The original migration and seed are already present there.
 | --- | --- |
 | `FILESURE_READER_URL` | Existing restricted reader, unchanged |
 | `FILESURE_METER_URL` | Separate meter login using the shared transaction pooler on 6543, role `filesure_meter` with the project suffix, encoded password, database `postgres`, no query parameters |
-| `OPENAI_API_KEY` | Dedicated project secret restricted to the required provider operation |
-| `FILESURE_AI_DAILY_LIMIT` | Required integer from 1 to 50 |
-| `FILESURE_AI_ENABLED` | Set to `true` last, only after approval. Missing or invalid configuration disables answers |
+| `GEMINI_API_KEY` | Server-only key from the dedicated unbilled project |
+| `FILESURE_AI_DAILY_LIMIT` | Set to `20`. Only integers from 1 to 20 are accepted |
+| `FILESURE_GEMINI_UNBILLED` | Set to `true` only after confirming the project has no billing account. This is an operator attestation |
+| `FILESURE_AI_ENABLED` | Set to `true` last. Missing configuration disables answers |
 
 4. Deploy only an authorized protected branch preview. Verify GET
    `/api/assistant` returns only the enabled flag. The production environment
    is blocked in code. Verify an unauthenticated visit still reaches the
-   preview access gate before exercising billable requests.
-5. With the approved budget, try a latest-margin question, FY 2023–24 chart
+   preview access gate before testing.
+5. Within the free allowance, try a latest-margin question, FY 2023–24 chart
    warning, S1166/S1171 revision, and a loan date question. Check IDs, raw
    rows and amounts against the same visible revision. Try an unsupported
    request, observe the configured limit and review actual provider usage.
    Test stale requests with an intentionally old revision in a test client
    without changing hosted filings. Review cold-start latency and error handling.
-6. Disable the flag and redeploy the preview after testing. Restrict or remove
+6. To stop access, disable the flag and redeploy the preview. Revoke
    the key and retire older enabled previews if access must stop immediately.
 
 **Remaining limits.** Live model access, schema acceptance, routing quality,
-hosted quota permissions, Vercel client headers and real costs remain unverified.
+hosted quota permissions and Vercel client headers remain unverified.
 A model can choose an incomplete or irrelevant verified statement. Bounded
 evidence sets can decline broad questions. The assistant does not infer causes,
-forecast results, reconcile loans or supply financial advice. No approval to
-expose a public paid endpoint is assumed.
+forecast results, reconcile loans or supply financial advice.

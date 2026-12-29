@@ -14,18 +14,18 @@ async function verifyAssistant(readerUrl: string, meterUrl: string, publishedAt:
   const saved = globalThis.fetch
   let calls = 0
   globalThis.fetch = async (target, init) => {
-    assert.equal(String(target), 'https://api.openai.com/v1/chat/completions')
-    assert.equal((init?.headers as Record<string, string>).Authorization, 'Bearer local-test-only')
+    assert.equal(String(target), 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent')
+    assert.equal((init?.headers as Record<string, string>)['x-goog-api-key'], 'local-test-only')
     const first = calls++ === 0
-    return Response.json({ choices: [{ finish_reason:'tool_calls', message:{tool_calls:[{
-      id:'test_' + calls, type:'function',
-      function:{ name:first?'metrics':'explain', arguments:JSON.stringify(first?{year:'latest'}:{order:[0]}) },
+    return Response.json({ candidates: [{ finishReason:'STOP', content:{role:'model',parts:[{
+      functionCall:{ name:first?'metrics':'explain', args:first?{year:'latest'}:{order:[0]} },
     }]}}] })
   }
   try {
     Object.assign(process.env, {
       VERCEL:'1', VERCEL_ENV:'preview', FILESURE_AI_ENABLED:'true', FILESURE_AI_DAILY_LIMIT:'2',
-      FILESURE_READER_URL:readerUrl, FILESURE_METER_URL:meterUrl, OPENAI_API_KEY:'local-test-only',
+      FILESURE_READER_URL:readerUrl, FILESURE_METER_URL:meterUrl, GEMINI_API_KEY:'local-test-only',
+      FILESURE_GEMINI_UNBILLED:'true',
     })
     const send = () => assistant.fetch(new Request('https://example.test/api/assistant', {
       method:'POST', headers:{'Content-Type':'application/json', 'x-vercel-forwarded-for':'192.0.2.1'},
@@ -120,6 +120,7 @@ async function verify() {
               return (await pool.query(statement, [client, limit])).rows[0].granted
             }
             assert.equal(await reserve(0, key, 51), false)
+            assert.equal(await reserve(0, key, 21), false)
             assert.equal(await reserve(0, 'invalid'), false)
             // Avoid spanning a real fixed-window boundary during the parallel burst.
             if (new Date().getUTCSeconds() >= 58) await new Promise(resolve => setTimeout(resolve, 2100))
@@ -134,6 +135,9 @@ async function verify() {
             const restored = await readCurrent(reader)
             assert.equal(restored?.revision, 3)
             await verifyAssistant(readerUrl, url.href, restored.publishedAt)
+            await admin.query("update filesure_usage.counter set day=day-1, minute=minute-interval '1 day'")
+            const attempts = await Promise.all(Array.from({ length: 25 }, (_, i) => reserve(i, i.toString(16).padStart(64,'0'), 20)))
+            assert.equal(attempts.filter(Boolean).length, 20)
             console.log('Isolated quota permissions, simultaneous limits and window resets passed.')
           } finally {
             await Promise.all([meter.end(), other.end()])

@@ -23,7 +23,7 @@ declare
   hits integer;
 begin
   if client_key is null or client_key !~ '^[a-f0-9]{64}$'
-     or daily_limit is null or daily_limit not between 1 and 50 then return false; end if;
+     or daily_limit is null or daily_limit not between 1 and 20 then return false; end if;
   select * into strict bucket from filesure_usage.counter where singleton for update;
   instant := clock_timestamp();
   if bucket.day <> (instant at time zone 'UTC')::date then

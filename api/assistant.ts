@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
 import { databasePool, readCurrent } from '../server/database.js'
-import { openAI } from '../server/assistant/agent.js'
+import { gemini } from '../server/assistant/gemini.js'
 import { serveAssistant, type Services } from '../server/assistant/handler.js'
 
 let services: Services | undefined
@@ -9,8 +9,8 @@ function configure(): Services | null {
   const env = process.env
   const limit = Number(env.FILESURE_AI_DAILY_LIMIT)
   const meterUrl = env.FILESURE_METER_URL
-  if (env.FILESURE_AI_ENABLED !== 'true' || !env.OPENAI_API_KEY?.trim() ||
-    !meterUrl || !env.FILESURE_READER_URL || !Number.isInteger(limit) || limit < 1 || limit > 50 ||
+  if (env.FILESURE_AI_ENABLED !== 'true' || env.FILESURE_GEMINI_UNBILLED !== 'true' || !env.GEMINI_API_KEY?.trim() ||
+    !meterUrl || !env.FILESURE_READER_URL || !Number.isInteger(limit) || limit < 1 || limit > 20 ||
     env.VERCEL_ENV === 'production' || (env.VERCEL === '1' && env.VERCEL_ENV !== 'preview')) return null
   const meter = databasePool(meterUrl, 'filesure_meter')
   const reader = databasePool(env.FILESURE_READER_URL, 'filesure_reader')
@@ -24,7 +24,7 @@ function configure(): Services | null {
       return result.rows[0]?.granted === true
     },
     read: tag => readCurrent(reader, tag),
-    provider: openAI(env.OPENAI_API_KEY),
+    provider: gemini(env.GEMINI_API_KEY.trim()),
   }
 }
 

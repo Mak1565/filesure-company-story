@@ -10,7 +10,7 @@ const prompts = ['How has performance changed over time?', 'Why are some chart v
 const errors: Record<number, string> = {
   409: 'The publication changed. Wait for the page to sync before asking again.',
   422: 'I can’t verify that from these filings. Try a financial year, filing ID or data quality question.',
-  429: 'The usage limit has been reached. Please try again later.',
+  429: 'The usage limit for this site or Gemini’s free tier has been reached. Please try again later.',
 }
 const unavailable = 'The assistant is temporarily unavailable. Please try again later.'
 type Exchange = { question: string; facts: Fact[] }
@@ -116,7 +116,7 @@ function Conversation({ meta }: { meta: Revision }) {
           <button type="submit" disabled={!draft.trim() || !!pending || stale} aria-label="Send question">
             <ArrowUp size={20} aria-hidden="true" />
           </button></div>}
-      <p>Questions go to OpenAI. Leave out private details. Check the sources before acting.</p>
+      <p>Google may review free-tier Gemini questions. Leave out personal and confidential information. Check the sources.</p>
     </form>
   </>
 }

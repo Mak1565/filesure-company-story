@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import assistant from '../../api/assistant'
-import { answer, openAI, type Provider } from '../../server/assistant/agent'
+import { answer, type Provider } from '../../server/assistant/agent'
+import { gemini } from '../../server/assistant/gemini'
 import { serveAssistant, type Services } from '../../server/assistant/handler'
 import { runTool, Unsupported } from '../../server/assistant/tools'
 import { answerSchema } from '../../src/data/assistant'
@@ -87,7 +88,7 @@ describe('verified financial tools', () => {
   })
 })
 
-describe('bounded OpenAI tool loop', () => {
+describe('bounded financial tool loop', () => {
   it('executes selected tools, preserves evidence order and never accepts generated prose', async () => {
     const svc = services(call('metrics', { year: 'latest' }), call('quality', { code: 'DQ-07' }), call('explain', { order: [1,0] }))
     const res = await serveAssistant(request(), svc)
@@ -139,17 +140,17 @@ describe('bounded OpenAI tool loop', () => {
     for (const status of [429, 500]) {
       const send = vi.fn().mockResolvedValue(new Response('private', { status }))
       vi.stubGlobal('fetch', send)
-      const service = { ...services(), provider: openAI('test-only') }
+      const service = { ...services(), provider: gemini('test-only') }
       const res = await serveAssistant(request(), service)
       expect(res.status).toBe(status === 429 ? 429 : 503)
       expect(await res.text()).not.toMatch(/private|test-only/)
       expect(send).toHaveBeenCalledOnce()
       const options = send.mock.calls[0]![1]
       expect(options.body).not.toContain('test-only')
-      expect(JSON.parse(options.body)).toMatchObject({ store:false, parallel_tool_calls:false, tool_choice:'required',
-        max_completion_tokens:192, tools: expect.arrayContaining([expect.objectContaining({
-          function: expect.objectContaining({strict:true,parameters:expect.objectContaining({ additionalProperties:false })}),
-        })]) })
+      expect(JSON.parse(options.body)).toMatchObject({ store:false, toolConfig:{functionCallingConfig:{mode:'ANY'}},
+        generationConfig:{maxOutputTokens:192,candidateCount:1}, tools:[{functionDeclarations:expect.arrayContaining([
+          expect.objectContaining({parametersJsonSchema:expect.objectContaining({ additionalProperties:false })}),
+        ])}] })
     }
   })
 })
@@ -157,14 +158,15 @@ describe('bounded OpenAI tool loop', () => {
 describe('assistant HTTP boundary', () => {
   it('defaults to disabled even if a key exists and rejects non-POST writes', async () => {
     vi.stubEnv('FILESURE_AI_ENABLED','false')
-    vi.stubEnv('OPENAI_API_KEY','test-only')
+    vi.stubEnv('GEMINI_API_KEY','test-only')
     expect(await (await assistant.fetch(new Request(endpoint))).json()).toEqual({ enabled:false })
     expect((await assistant.fetch(request())).status).toBe(503)
     expect((await serveAssistant(new Request(endpoint, { method:'DELETE' }),services())).status).toBe(405)
   })
   it('fails closed on production, incomplete credentials or excessive daily budgets', async () => {
     vi.stubEnv('FILESURE_AI_ENABLED', 'true')
-    vi.stubEnv('OPENAI_API_KEY', 'test-only')
+    vi.stubEnv('GEMINI_API_KEY', 'test-only')
+    vi.stubEnv('FILESURE_GEMINI_UNBILLED', 'true')
     for (const role of ['reader','meter']) {
       const url = new URL('postgresql://localhost/postgres')
       url.username = 'filesure_' + role
@@ -178,6 +180,12 @@ describe('assistant HTTP boundary', () => {
     vi.stubEnv('VERCEL_ENV','preview')
     vi.stubEnv('FILESURE_AI_DAILY_LIMIT','51')
     expect(await enabled()).toEqual({enabled:false})
+    vi.stubEnv('FILESURE_AI_DAILY_LIMIT','21')
+    expect(await enabled()).toEqual({enabled:false})
+    vi.stubEnv('FILESURE_AI_DAILY_LIMIT','20')
+    vi.stubEnv('FILESURE_GEMINI_UNBILLED','false')
+    expect(await enabled()).toEqual({enabled:false})
+    vi.stubEnv('FILESURE_GEMINI_UNBILLED','true')
     vi.stubEnv('FILESURE_AI_DAILY_LIMIT','5')
     vi.stubEnv('FILESURE_METER_URL','')
     expect(await enabled()).toEqual({enabled:false})
