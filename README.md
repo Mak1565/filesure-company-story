@@ -11,11 +11,10 @@ documents the earlier static release.
 See the [production verification and rollback guide](./PRODUCTION-VERIFICATION.md)
 for the current release.
 
-**Protected demonstration** — Only the [feature preview](https://filesure-company-story-git-feature-versioned-filings-mak-8175.vercel.app/)
-includes Ask filings. Access is restricted to eligible testers. The public build
-contains neither the assistant UI nor its API. See the
-[assistant implementation](https://github.com/Mak1565/filesure-company-story/blob/8c8da24/ASSISTANT-REPORT.md)
-and [live verification](https://github.com/Mak1565/filesure-company-story/blob/8c8da24/ASSISTANT-HOSTED-VERIFICATION.md).
+**Assistant release candidate** — [Ask filings](https://filesure-company-story-git-feature-versioned-filings-mak-8175.vercel.app/)
+is verified on the protected feature preview. The public dashboard remains
+on the previous release until production credentials and live checks are complete.
+See [final verification](./FINAL-VERIFICATION.md) for the exact release status.
 
 See the [backend setup
 report](./BACKEND-REPORT.md) for provisioning, safe publication, local testing
@@ -23,8 +22,10 @@ and limitations. The [hosted verification report](./HOSTED-VERIFICATION.md)
 covers initial testing before the database became the public source.
 
 **Optional financial assistant** — **Ask filings** uses six read-only tools and
-Gemini 3.5 Flash-Lite on a dedicated unbilled project. It is disabled by default
-and blocked in production. The shared daily ceiling is 20 questions. Provider
+Gemini 3.5 Flash-Lite on a dedicated unbilled project. It is disabled by default.
+Hosted access requires an allowed location and adult professional use.
+Greetings, unrelated requests and evidence limits appear as ordinary chat replies.
+The shared daily ceiling is 20 questions. Provider
 limits may reduce availability. See the [assistant report](./ASSISTANT-REPORT.md)
 for privacy and eligibility restrictions, setup, citations and verification.
 
@@ -137,7 +138,8 @@ to serve that bundle with the local API adapter. Only the server reads the
 database. A static-only host can display the bundled baseline, while dynamic
 updates require the function in `api/filings.ts` and the migrated database.
 
-Configure only `FILESURE_READER_URL` as a production server secret.
+The dashboard requires only the `FILESURE_READER_URL` server secret.
+Assistant secrets are separate and must be scoped to each authorized environment.
 The protected preview and production read the same publication. Any publication
 is public, so use a separate database for future test revisions.
 Keep the publisher credential in the trusted operator

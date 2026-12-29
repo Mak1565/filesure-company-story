@@ -1,8 +1,9 @@
 # Financial assistant implementation report
 
 **Local checks and live Gemini tool calling passed on `feature/versioned-filings`.**
-See the [hosted results and release decision](./ASSISTANT-HOSTED-VERIFICATION.md).
-The server blocks production use. The public assessment on `main` is unchanged.
+See the [initial protected demonstration](./ASSISTANT-HOSTED-VERIFICATION.md)
+and [current release verification](./FINAL-VERIFICATION.md). Hosted activation
+requires explicit configuration and location checks.
 The assistant extends the optional backend only. The financial definitions in
 [PROJECT_SPEC.md](./PROJECT_SPEC.md) and [DATA-QUALITY.md](./DATA-QUALITY.md) still apply.
 
@@ -15,7 +16,7 @@ references are available when configured. Each reference gives the filing
 ID, filing date, selection status and one-based original row numbers. The
 financial table, charts and original source link remain independent of AI.
 
-Questions stand alone. The panel holds at most six answered questions in memory.
+Questions stand alone. The panel holds at most six exchanges in memory.
 Closing it, changing snapshots or losing synchronization clears the conversation.
 Static fallback explains why answers are paused. On a published snapshot with
 AI disabled, the panel reports that AI is off. There is no simulated answer mode
@@ -56,7 +57,13 @@ free-form phrasing. No vector database, extra SDK or new npm dependency is neede
 
 The tools reuse [financial calculations](./src/lib/financials.ts),
 [event descriptions](./src/lib/events.ts) and the existing ingestion engine.
-The model receives the question, tool definitions and bounded summaries.
+The server receives the question. A [closed vocabulary](./server/assistant/conversation.ts)
+converts it into fixed topic labels and references checked against the current
+publication. Only those, instructions, tool definitions and bounded financial
+summaries go to the model. The mapping can miss unusual phrasing or nuance.
+Greetings, clear topic mismatches and known evidence limits skip inference.
+The client renders these and tool declines as conversational answers with
+the submitted question. They count toward the shared quota.
 It does not receive the raw dataset, free-form filing notes, names from event
 records, database access or previous turns. User questions may themselves
 contain private information, so the panel warns against including it.
@@ -108,14 +115,21 @@ was run. Model quality here affects selecting the right filings and statements.
 All money, percentages, warnings and source attribution stay deterministic.
 
 Under [Google's terms](https://ai.google.dev/gemini-api/terms), restrict this
-unpaid preview to eligible adult professional testers in supported regions
-outside the EEA, UK and Switzerland. Keep access controlled. The app does
-not verify age or location. Google may use unpaid inputs and outputs to
+unpaid assessment to adult professional users in [supported regions](https://ai.google.dev/gemini-api/docs/available-regions)
+outside the EEA, UK and Switzerland. The hosted handler checks
+[Vercel IP geography](https://vercel.com/docs/headers/request-headers#x-vercel-ip-country)
+on each request against a conservative allowlist. Missing, ambiguous and
+unlisted locations are denied before quota or inference. Each POST also
+requires a matching country confirmation, an adult declaration, professional
+assessment or business purpose and privacy acknowledgment. These are
+self-declarations, not identity or age verification. Network geolocation
+can be inaccurate. Do not distribute this demo to consumers or minors.
+Google may use unpaid inputs and outputs to
 improve products and human reviewers may read them, even with `store: false`.
 Use only public fictional filings and non-sensitive questions. Do not submit
 personal, confidential or commercially sensitive data.
 
-## Local verification
+## Original preview verification
 
 | Check | Result |
 | --- | --- |
@@ -138,9 +152,9 @@ schemas and roles. Never point it at the hosted database. The model is mocked
 only in tests. Deterministic tests check dispatch and safeguards, not how
 accurately a live model interprets natural language.
 
-## Protected preview configuration
+## Server configuration
 
-Use the existing free Supabase project and protected Vercel Hobby preview only.
+Use the existing free Supabase project and Vercel Hobby assessment deployment.
 The filings migration and seed are already present. Skip any completed steps.
 Stop if any service requires payment, billing activation, credits or an upgrade.
 
@@ -157,7 +171,8 @@ Stop if any service requires payment, billing activation, credits or an upgrade.
    project. The application cannot determine billing status from the key.
 3. Supply these values only to the server through a secret manager or masked
    environment prompts. In Vercel use **Preview** restricted to
-   `feature/versioned-filings`. Never use a `VITE_` prefix. Do not put the
+   `feature/versioned-filings` and separate **Production** secrets only for
+   an approved release. Never use a `VITE_` prefix. Do not put the
    publisher or administrator credential on Vercel.
 
 | Server variable | Purpose |
@@ -169,18 +184,18 @@ Stop if any service requires payment, billing activation, credits or an upgrade.
 | `FILESURE_GEMINI_UNBILLED` | Set to `true` only after confirming the project has no billing account. This is an operator attestation |
 | `FILESURE_AI_ENABLED` | Set to `true` last. Missing configuration disables answers |
 
-4. Deploy only an authorized protected branch preview. Verify GET
-   `/api/assistant` returns only the enabled flag. The production environment
-   is blocked in code. Verify an unauthenticated visit still reaches the
-   preview access gate before testing.
+4. Test on the protected branch first. GET `/api/assistant` returns the enabled
+   flag and detected country for eligible locations. Check that unsupported
+   locations and POST requests missing eligibility receive 403. Verify the
+   dashboard independently with AI blocked.
 5. Within the free allowance, try a latest-margin question, FY 2023–24 chart
    warning, S1166/S1171 revision, and a loan date question. Check IDs, raw
    rows and amounts against the same visible revision. Try an unsupported
    request, observe the configured limit and review actual provider usage.
    Test stale requests with an intentionally old revision in a test client
    without changing hosted filings. Review cold-start latency and error handling.
-6. To stop access, disable the flag and redeploy the preview. Revoke
-   the key and retire older enabled previews if access must stop immediately.
+6. To stop access, disable the flag and redeploy the affected environment.
+   Revoke the key and retire older enabled builds if access must stop immediately.
 
 **Remaining limits.** The live sample covers selected questions. Routing quality
 across the full range of user phrasing remains unmeasured.

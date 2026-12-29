@@ -1,5 +1,32 @@
 # Final verification
 
+## Assistant release check · 29 December 2026
+
+**Protected preview verified at `85672ca`.** The [public dashboard](https://filesure-company-story-eta.vercel.app/)
+remains on `fa886b9`, tagged `before-public-assistant`. Public AI activation and
+signed-out assistant verification are pending the production key.
+
+- Hosted preview reported India, revision 7 and the exact original bytes.
+  A POST without declarations returned 403. A live Gemini query returned 200,
+  INR 1,124.6 lakh revenue, INR 102.3 lakh profit and 9.1% margin with S1266.
+  The greeting returned the expected conversational code. Anonymous access to
+  this preview still redirects to sign-in.
+- 165 Vitest and 34 Playwright tests passed. The browser suite checks ordinary
+  conversation, preserved questions, error states, quota notices, location
+  denial and accessibility at 360 and 1440 px. Provider failures and exhausted
+  quotas were simulated. The live model was tested separately.
+- TypeScript, server function compilation, production build, independent Python
+  audit and both SHA-256 checks passed. The disposable PostgreSQL 17 test
+  passed after correcting a local process-output timeout. It covered role
+  restrictions, concurrent reservations and the shared cap. No test data
+  was published to the shared database.
+- The [assistant report](./ASSISTANT-REPORT.md) describes privacy filtering,
+  server-side location checks, self-declared eligibility and limitations.
+  The assistant operates within the existing global 20-question UTC daily
+  limit and three requests per client per fixed minute. No paid fallback.
+
+The sections below record the earlier assessment review.
+
 ## Independent review findings
 
 ### 1. Endpoint and multi-year magnitude signals
@@ -45,4 +72,4 @@ During implementation, a regression exposed overflagging of the first observatio
 
 The true magnitude of the flagged source year and the identity of apparently matching loans remain unknown. Automated accessibility and cross-browser smoke checks cover representative workflows. Manual screen-reader review remains useful.
 
-The local build is ready for a separately authorized deployment review. Public hosting, signed-out verification, repository publication and submission remain unverified. No push, public deployment or submission was performed.
+The [public dashboard release](./PRODUCTION-VERIFICATION.md) followed this initial review. The assessment has not been submitted.
