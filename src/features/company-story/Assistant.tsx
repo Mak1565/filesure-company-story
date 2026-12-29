@@ -59,6 +59,18 @@ function Answer({ fact }: { fact: Fact }) {
   </div>
 }
 
+// Only retry a failed connection on the read-only configuration check.
+// Return every HTTP response, including access and quota denials, unchanged.
+async function checkAvailability(signal: AbortSignal) {
+  const check = () => fetch('/api/assistant', {
+    cache: 'no-store', signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+  })
+  try { return await check() } catch {
+    signal.throwIfAborted()
+    return check()
+  }
+}
+
 function Conversation({ meta }: { meta: Revision }) {
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [country, setCountry] = useState('')
@@ -74,7 +86,7 @@ function Conversation({ meta }: { meta: Revision }) {
   const limit = history.length >= 6
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/api/assistant', { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]) })
+    checkAvailability(controller.signal)
       .then(async response => {
         if (response.status === 403) { setBlocked(true); return }
         if (!response.ok) throw new Error()

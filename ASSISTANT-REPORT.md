@@ -83,6 +83,8 @@ Provider retention policies still apply.
   three model calls total, 192 completion tokens per call and 3,500 characters
   per tool summary batch. A shared 20-second abort signal covers provider calls.
   Errors omit provider messages, database details and submitted input.
+  Only the initial browser availability GET can retry once on transport
+  failure. This check uses neither the model nor the shared allowance.
 - An [optional PostgreSQL function](./supabase/optional/assistant-quota.sql)
   serializes reservations across instances. It limits each client to three
   requests per fixed minute and the entire assistant to a configured 1–20

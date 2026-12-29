@@ -2,16 +2,47 @@
 
 ## Assistant release check · 29 December 2026
 
-**Protected preview verified at `85672ca`.** The [public dashboard](https://filesure-company-story-eta.vercel.app/)
-remains on `fa886b9`, tagged `before-public-assistant`. Public AI activation and
-signed-out assistant verification are pending the production key.
+**Public release.** The [assessment](https://filesure-company-story-eta.vercel.app/)
+deployed from `dcec7ac` with separate production secrets. The previous
+dashboard-only commit `fa886b9` is tagged `before-public-assistant`.
+
+- Fresh signed-out Chromium sessions at 1440 and 360 px showed both charts
+  and the professional access screen. Both access screens passed automated
+  axe WCAG 2.0/2.1 A/AA checks. From India, a live desktop question returned
+  revision 7, S1266, revenue INR 1,124.6 lakh, profit INR 102.3 lakh and
+  margin 9.1%. The phone layout displayed a greeting as an ordinary reply.
+- Production denied missing access details, underage or personal use, absent
+  privacy acknowledgment and country mismatch with HTTP 403. The server
+  checks platform geography and declarations. It cannot verify identity or
+  detect every misrepresentation. Unsupported countries were tested locally.
+  The dashboard remains accessible without declarations.
+- The public filings endpoint returned the original revision 7 bytes and
+  rejected POST with 405. Static fallback matched. Served scripts and styles
+  matched local build outputs and passed a credential marker scan. Production
+  and preview each have six scoped server secrets. Neither has a publisher.
+- One initial browser run showed temporary unavailability before any
+  corresponding request appeared in deployment logs. The cause is unknown.
+  A fresh run succeeded. The follow-up client change retries one failed
+  availability connection. HTTP denials and questions are never replayed.
+
+**Rollback.** To return to the pre-assistant dashboard, disable the production
+`FILESURE_AI_ENABLED` setting and redeploy the tagged `before-public-assistant`
+source. From a clean, current main checkout, review the diff after
+`git restore --source=before-public-assistant --staged --worktree -- .`,
+then commit and push the restoration without force. Check revision 7 and
+the absence of the assistant route. For immediate revocation also retire
+older enabled deployments and revoke the production key, accounting for
+any shared preview use. No filings migration or data change is required.
+
+**Protected preview and regression coverage**
 
 - Hosted preview reported India, revision 7 and the exact original bytes.
   A POST without declarations returned 403. A live Gemini query returned 200,
   INR 1,124.6 lakh revenue, INR 102.3 lakh profit and 9.1% margin with S1266.
   The greeting returned the expected conversational code. Anonymous access to
   this preview still redirects to sign-in.
-- 165 Vitest and 34 Playwright tests passed. The browser suite checks ordinary
+- 165 Vitest and 35 Playwright tests passed after the availability retry.
+  The browser suite checks ordinary
   conversation, preserved questions, error states, quota notices, location
   denial and accessibility at 360 and 1440 px. Provider failures and exhausted
   quotas were simulated. The live model was tested separately.

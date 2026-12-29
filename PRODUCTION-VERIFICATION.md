@@ -1,5 +1,8 @@
 # Public versioned filings verification
 
+This is the historical dashboard-only release. See [final verification](./FINAL-VERIFICATION.md)
+for the subsequent public assistant, eligibility constraints and current rollback procedure.
+
 29 December 2026 · [Public assessment](https://filesure-company-story-eta.vercel.app/)
 · Application commit `ff202b8` · Vercel production deployment `5tdxtku1g`
 

@@ -8,13 +8,16 @@ Vercel Function. Visible tabs check for updates every minute and on reconnect.
 An initial outage shows the labelled original dataset. Later outages retain
 the last verified snapshot. The [original deployment report](./DEPLOYMENT-REPORT.md)
 documents the earlier static release.
-See the [production verification and rollback guide](./PRODUCTION-VERIFICATION.md)
-for the current release.
+The [backend deployment report](./PRODUCTION-VERIFICATION.md) records the
+earlier dashboard-only release.
 
-**Assistant release candidate** — [Ask filings](https://filesure-company-story-git-feature-versioned-filings-mak-8175.vercel.app/)
-is verified on the protected feature preview. The public dashboard remains
-on the previous release until production credentials and live checks are complete.
-See [final verification](./FINAL-VERIFICATION.md) for the exact release status.
+**Ask filings** — Open the [public site](https://filesure-company-story-eta.vercel.app/)
+and select **Ask filings**. No Vercel account is needed. Access requires a
+supported network location and confirmation of adult professional use and
+privacy conditions. Try “What are the latest reported revenue, profit and margin?”
+The [feature preview](https://filesure-company-story-git-feature-versioned-filings-mak-8175.vercel.app/)
+still requires sign-in. See [final verification](./FINAL-VERIFICATION.md) for
+release checks and rollback instructions.
 
 See the [backend setup
 report](./BACKEND-REPORT.md) for provisioning, safe publication, local testing
@@ -22,8 +25,8 @@ and limitations. The [hosted verification report](./HOSTED-VERIFICATION.md)
 covers initial testing before the database became the public source.
 
 **Optional financial assistant** — **Ask filings** uses six read-only tools and
-Gemini 3.5 Flash-Lite on a dedicated unbilled project. It is disabled by default.
-Hosted access requires an allowed location and adult professional use.
+Gemini 3.5 Flash-Lite on a dedicated unbilled project. Unconfigured installations
+default to disabled. The dashboard works independently of assistant availability.
 Greetings, unrelated requests and evidence limits appear as ordinary chat replies.
 The shared daily ceiling is 20 questions. Provider
 limits may reduce availability. See the [assistant report](./ASSISTANT-REPORT.md)

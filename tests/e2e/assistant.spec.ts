@@ -201,11 +201,32 @@ for(const width of [360,1440]) {
 }
 test('blocked location leaves dashboard and source evidence accessible',async({page})=>{
   await published(page)
-  await page.route(endpoint,route=>route.fulfill({status:403,json:{error:'region'}}))
+  let requests=0
+  await page.route(endpoint,route=>{
+    requests++
+    return route.fulfill({status:403,json:{error:'region'}})
+  })
   await page.goto('/')
   await button(page).click()
   await expect(panel(page)).toContainText('unavailable for this location')
+  expect(requests).toBe(1)
   await expect(panel(page).getByRole('textbox')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('link',{name:'View source JSON'})).toBeVisible()
+})
+
+test('recovers from a dropped availability check without replaying questions',async({page})=>{
+  await published(page)
+  const methods:string[]=[]
+  await page.route(endpoint,route=>{
+    methods.push(route.request().method())
+    if(methods.length===2) return route.fulfill({json:{enabled:true}})
+    return route.abort()
+  })
+  await page.goto('/')
+  await button(page).click()
+  await panel(page).getByRole('button',{name:/chart values/}).click()
+  await expect(panel(page).getByRole('alert')).toContainText('temporarily unavailable')
+  await expect(panel(page).getByRole('log')).toContainText('Why are some chart values flagged?')
+  expect(methods).toEqual(['GET','GET','POST'])
 })
