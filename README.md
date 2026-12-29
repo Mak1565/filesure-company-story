@@ -2,14 +2,25 @@
 
 A responsive, source-backed financial story for the fictional Tarangini Packaging Private Limited. The application presents reported accounts, corporate filings and the evidence behind data-quality findings.
 
-**Verified assessment** — [Open the original production site](https://filesure-company-story-eta.vercel.app/).
-The [deployment report](./DEPLOYMENT-REPORT.md) covers the static assessment on `main`.
+**[Public assessment](https://filesure-company-story-eta.vercel.app/)** — No login is required.
+The public site uses the latest validated Supabase publication via a read-only
+Vercel Function. Visible tabs check for updates every minute and on reconnect.
+An initial outage shows the labelled original dataset. Later outages retain
+the last verified snapshot. The [original deployment report](./DEPLOYMENT-REPORT.md)
+documents the earlier static release.
+See the [production verification and rollback guide](./PRODUCTION-VERIFICATION.md)
+for the current release.
 
-**Backend feature branch** — This branch adds versioned Supabase PostgreSQL
-snapshots and a read-only Vercel Function. See the [implementation and setup
+**Protected demonstration** — Only the [feature preview](https://filesure-company-story-git-feature-versioned-filings-mak-8175.vercel.app/)
+includes Ask filings. Access is restricted to eligible testers. The public build
+contains neither the assistant UI nor its API. See the
+[assistant implementation](https://github.com/Mak1565/filesure-company-story/blob/8c8da24/ASSISTANT-REPORT.md)
+and [live verification](https://github.com/Mak1565/filesure-company-story/blob/8c8da24/ASSISTANT-HOSTED-VERIFICATION.md).
+
+See the [backend setup
 report](./BACKEND-REPORT.md) for provisioning, safe publication, local testing
 and limitations. The [hosted verification report](./HOSTED-VERIFICATION.md)
-covers the isolated Supabase database and protected Vercel preview.
+covers initial testing before the database became the public source.
 
 **Optional financial assistant** — **Ask filings** uses six read-only tools and
 Gemini 3.5 Flash-Lite on a dedicated unbilled project. It is disabled by default
@@ -118,7 +129,6 @@ The latest storytelling and navigation changes are documented in [REFINEMENT-REP
 The independent-review corrections and final verification results are documented in [FINAL-VERIFICATION.md](./FINAL-VERIFICATION.md).
 
 The source is published in the [GitHub repository](https://github.com/Mak1565/filesure-company-story).
-The production site has been verified as described in the deployment report.
 
 ## Runtime configuration
 
@@ -127,7 +137,8 @@ to serve that bundle with the local API adapter. Only the server reads the
 database. A static-only host can display the bundled baseline, while dynamic
 updates require the function in `api/filings.ts` and the migrated database.
 
-For the isolated preview, the repository root includes both the Vite
-project and the Vercel Function. Configure only the reader connection in the
-preview environment. Keep the publisher credential in the trusted operator
+Configure only `FILESURE_READER_URL` as a production server secret.
+The protected preview and production read the same publication. Any publication
+is public, so use a separate database for future test revisions.
+Keep the publisher credential in the trusted operator
 environment. All published fields, including original evidence, are public.
