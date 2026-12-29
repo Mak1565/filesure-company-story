@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, X509Certificate } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveFilings } from '../../server/filings'
@@ -88,6 +88,19 @@ describe('read-only server function', () => {
     const pool = databasePool(url.href, 'filesure_reader')
     expect(pool.options.ssl).toEqual({ rejectUnauthorized: true })
     await pool.end()
+    url.hostname = 'aws-1-eu-west-1.pooler.supabase.com'
+    const shared = databasePool(url.href, 'filesure_reader')
+    const tls = shared.options.ssl
+    if (!tls || typeof tls !== 'object' || typeof tls.ca !== 'string') throw new Error('Missing CA')
+    expect(tls.rejectUnauthorized).toBe(true)
+    expect(tls.checkServerIdentity).toBeUndefined()
+    expect(createHash('sha256').update(new X509Certificate(tls.ca).raw).digest('hex'))
+      .toBe('807025ad50d4ed219d2c9c7d299c004f824eb00cf7f65afef607d07b72e6cafa')
+    await shared.end()
+    url.hostname += '.example.org'
+    const other = databasePool(url.href, 'filesure_reader')
+    expect(other.options.ssl).toEqual({ rejectUnauthorized: true })
+    await other.end()
   })
 })
 

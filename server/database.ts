@@ -1,4 +1,5 @@
 import { Pool } from 'pg'
+import { supabaseCA } from './supabase-ca.js'
 
 export function databasePool(connection: string | undefined, role: 'filesure_reader' | 'filesure_publisher') {
   if (!connection) throw new Error('Missing database configuration.')
@@ -9,11 +10,12 @@ export function databasePool(connection: string | undefined, role: 'filesure_rea
     throw new Error('Invalid database configuration.')
   }
   const local = url.hostname === '127.0.0.1' || url.hostname === 'localhost'
+  const supabase = /^[a-z0-9-]+\.pooler\.supabase\.com$/i.test(url.hostname)
   const pool = new Pool({
     host: url.hostname, port: Number(url.port || 5432),
     user: decodeURIComponent(url.username), password: decodeURIComponent(url.password),
     database: decodeURIComponent(url.pathname.slice(1)) || 'postgres',
-    ssl: local ? false : { rejectUnauthorized: true },
+    ssl: local ? false : { rejectUnauthorized: true, ...(supabase ? { ca: supabaseCA } : {}) },
     max: 2, connectionTimeoutMillis: 3000, query_timeout: 4000,
     idleTimeoutMillis: 10000, allowExitOnIdle: true,
   })
