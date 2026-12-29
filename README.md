@@ -8,6 +8,8 @@ Vercel Function. Visible tabs check for updates every minute and on reconnect.
 An initial outage shows the labelled original dataset. Later outages retain
 the last verified snapshot. The [original deployment report](./DEPLOYMENT-REPORT.md)
 documents the earlier static release.
+See the [production verification and rollback guide](./PRODUCTION-VERIFICATION.md)
+for the current release.
 
 **Protected demonstration** — Only the [feature preview](https://filesure-company-story-git-feature-versioned-filings-mak-8175.vercel.app/)
 includes Ask filings. Access is restricted to eligible testers. The public build
